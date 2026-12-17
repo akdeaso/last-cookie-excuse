@@ -1,39 +1,48 @@
-"""Entry for 'Last Cookie Excuse: A One-Line Comedy Bout'.
+#!/usr/bin/env python3
+"""Last Cookie Excuse entry for make.fun.
 
-Writes one excuse line to $MAKEFUN_OUTPUT_DIR/entry.txt, falling
-back to /output/entry.txt, per the bounty rules. Standard library
-only.
+Writes a single one-line excuse to entry.txt in the output directory
+provided by the grader via MAKEFUN_OUTPUT_DIR (falling back to /output).
 """
 
 import os
 import sys
 
-ENTRY = (
-    "I ate the last Christmas cookie because it had my initial "
-    "in icing; it was M for Mum, and she framed the empty plate."
+ENTRY_LINE = (
+    "I ate the last Christmas cookie because it had my initial in icing; "
+    "it was M for Mum, and she framed the empty plate."
 )
-
-MAX_CHARS = 120
-
-
-def validate(text):
-    if not text.strip():
-        raise ValueError("entry must not be empty")
-    if "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line")
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
-        raise ValueError("entry must not contain control characters")
-    if len(text) > MAX_CHARS:
-        raise ValueError("entry exceeds %d characters" % MAX_CHARS)
-    return text
+MAX_LENGTH = 120
 
 
-def main():
-    validate(ENTRY)
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(ENTRY + "\n")
+def validate(line: str) -> None:
+    """Raise ValueError if the entry line breaks the one-line rules."""
+    if not line:
+        raise ValueError("entry line must not be empty")
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry line must be a single line")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in line):
+        raise ValueError("entry line must not contain control characters")
+    if len(line) > MAX_LENGTH:
+        raise ValueError(
+            f"entry line is {len(line)} characters, limit is {MAX_LENGTH}"
+        )
+
+
+def main() -> int:
+    validate(ENTRY_LINE)
+
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    os.makedirs(output_dir, exist_ok=True)
+    output_path = os.path.join(output_dir, "entry.txt")
+
+    with open(output_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(ENTRY_LINE + "\n")
+
+    # The grader may run as a different user; make sure the output file
+    # is readable by everyone (a non-readable output is rejected).
+    os.chmod(output_path, 0o644)
+
     return 0
 
 
